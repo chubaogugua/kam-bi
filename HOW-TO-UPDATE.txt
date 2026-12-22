@@ -1,0 +1,49 @@
+HOW TO UPDATE KAM BI
+====================
+Every folder here matches the version sent to Apple: version 1.0, build
+202612212057 (in App Review since 21 December 2026).
+
+WHAT EACH FOLDER IS
+-------------------
+1 Edit the app (iPhone)     The iPhone app. This is the ONLY copy to change.
+                            Double-click "Kam BI.xcworkspace" to open it in
+                            Xcode. The app's screens are in:
+                            ios/App/App/public/index.html
+2 Builds sent to Apple      Every build uploaded to Apple (filled in for you).
+3 Website                   The same app as a website: https://kam-bi.netlify.app
+4 Mac app                   Kam-BI-mac.zip, the Mac version.
+5 App Store                 Screenshots and the App Review screen recording.
+6 Sign-in and payments      Supabase and Stripe set-up files and notes.
+Uber analysis               The Uber report and its four data files.
+
+
+TO SEND AN UPDATE TO APPLE (3 steps)
+------------------------------------
+1. Make your change (or ask Claude to make it) in
+   "1 Edit the app (iPhone)".
+2. Open Terminal, paste this line and press Return:
+     bash ~/Documents/"Kam BI"/"1 Edit the app (iPhone)"/upload-to-app-store.sh
+   It builds the app, gives it a new build number and uploads it. The build is
+   saved in "2 Builds sent to Apple".
+   (Or in Xcode: Product > Archive > Distribute App. The build number is already
+   set higher than the last upload; raise it after each upload.)
+3. About 15 minutes later, in App Store Connect: for a new version press "+"
+   next to iOS App, choose the new build, then "Add for Review".
+
+To try it on your phone first: double-click "Kam BI.xcworkspace" in
+"1 Edit the app (iPhone)", plug in your iPhone, choose it at the top of Xcode
+and press Play. Or, after step 2, open TestFlight on your iPhone.
+
+
+TO UPDATE THE WEBSITE
+---------------------
+Upload everything in "3 Website" to the kam-bi project on Netlify
+(app.netlify.com > kam-bi > Deploys > drag the folder in).
+
+
+APP DETAILS
+-----------
+Name: Kam BI: Reports & Dashboards   Bundle ID: uk.ogugua.kambi
+Apple ID: 6850376670   Team ID: 837HU3U49W   Support: Kambiliapp@gmail.com
+Privacy: https://kam-bi.netlify.app/privacy.html
+Support: https://kam-bi.netlify.app/support.html

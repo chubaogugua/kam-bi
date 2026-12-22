@@ -1,0 +1,1 @@
+{"name":"kambily-mobile","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^7.6.11","@capacitor/cli":"^7.6.11","@capacitor/core":"^7.6.11","@capacitor/filesystem":"^7.1.9","@capacitor/ios":"^7.6.11","@capacitor/share":"^7.0.4"}}

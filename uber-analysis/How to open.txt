@@ -1,0 +1,8 @@
+Uber New York pickups – Kam BI report
+
+1. Open Kam BI.
+2. Choose Open, then "Open a Kam BI file…", and pick "Uber New York pickups.kambi.json".
+3. When Kam BI asks for the report's data, tap "Choose files" and pick all four CSV files.
+
+Pages: Overview 2014 · When people ride · Where people ride · January–February 2015.
+Data: FiveThirtyEight's Uber trip data for New York (April–September 2014 pickups, and January–February 2015 trips by base), summarised so it opens quickly on a phone.

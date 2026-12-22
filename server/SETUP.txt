@@ -1,0 +1,98 @@
+KAM BI: SET UP SIGN-IN AND PAYMENTS
+===================================
+
+Kam BI already has the sign-in screen, the Plans screen (Free, Pro, Premium)
+and the payment code. They switch on when you fill in the file config.js
+(inside the Website folder). Until then, Kam BI works with no sign-in.
+
+You need two free accounts. Only you can open them, because they ask for your
+own details and, for Stripe, your bank account.
+
+Time needed: about 1 to 2 hours.
+
+
+PART 1: SUPABASE (sign-in and accounts)
+---------------------------------------
+1. Go to https://supabase.com, sign up and press "New project".
+   Name it "Kam BI" and choose the London region.
+2. Open SQL Editor, paste everything in server/supabase/schema.sql and press Run.
+   This makes the table that stores each person's plan.
+3. Open Project Settings > API. Copy:
+     - "Project URL"      into supabaseUrl in config.js
+     - "anon public" key  into supabaseAnonKey in config.js
+   Never copy the "service_role" key into config.js. It must stay secret.
+4. Open Authentication > URL Configuration. Set "Site URL" to your website
+   address (see Read me first, part 2), and put the same address in siteUrl
+   in config.js.
+5. Open Authentication > Sign In / Providers and switch on:
+     - Email (already on)
+     - Google: needs a Google Cloud "OAuth client". Supabase shows the steps.
+     - Azure (this is "Continue with Microsoft"): needs an app in Microsoft
+       Entra ID (portal.azure.com). Supabase shows the steps.
+     - Apple: needs the Apple Developer Program (about £79 a year).
+   Any button you do not switch on will show an error if pressed, so set up
+   all three before launch, or ask me to hide the ones you skip.
+
+
+PART 2: STRIPE (payments)
+-------------------------
+1. Go to https://stripe.com/gb, sign up and fill in your business and bank
+   details. Stay in "Test mode" until everything works.
+2. Product catalogue > Add product:
+     - "Kam BI Pro", recurring, £8 a month
+     - "Kam BI Premium", recurring, £18 a month
+   Copy each price ID (starts with price_).
+3. Payment Links > New: make one link for Pro and one for Premium.
+   Under "After payment", choose "Don't show confirmation page" and send
+   people back to your website. Put the two links in stripeLinks in config.js.
+4. Settings > Billing > Customer portal: switch it on and copy the
+   "Login link" into stripePortal in config.js. People use it to change or
+   cancel their plan.
+5. If you change the prices, change prices in config.js to match.
+
+
+PART 3: CONNECT STRIPE TO SUPABASE (so plans update after payment)
+-----------------------------------------------------------------
+1. Install the Supabase command-line tool (supabase.com/docs/guides/cli),
+   then in Terminal, inside the "Sign-in and payments/server" folder:
+     supabase login
+     supabase link --project-ref YOUR-PROJECT-REF
+     supabase functions deploy stripe-webhook --no-verify-jwt
+2. In Stripe: Developers > Webhooks > Add endpoint
+     URL: https://YOUR-PROJECT-REF.supabase.co/functions/v1/stripe-webhook
+     Events: checkout.session.completed, customer.subscription.updated,
+             customer.subscription.deleted
+   Copy the "Signing secret" (starts with whsec_).
+3. Back in Terminal, add the secret keys (they stay on Supabase's servers):
+     supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... PRICE_PRO=price_... PRICE_PREMIUM=price_...
+
+
+PART 4: TEST, THEN GO LIVE
+--------------------------
+1. Upload the Website folder again (with your filled-in config.js).
+2. Create an account, press Upgrade to Pro, and pay with Stripe's test card
+   4242 4242 4242 4242 (any future date, any 3 digits).
+3. Within a few seconds Kam BI should say "Welcome to Pro!".
+4. When it works, switch Stripe to Live mode, make live versions of the
+   products and links, and update config.js and the Supabase secrets.
+
+
+WHAT EACH PLAN INCLUDES
+-----------------------
+Free:    every visual, map and formula; up to 3 saved reports; picture export.
+Pro:     unlimited saved reports, PDF export, sharing.
+Premium: everything in Pro, plus roles and View as (row-level security).
+
+Note: the limits are checked inside the app. Someone very technical could
+get round them on their own device, but they could never change their plan,
+because only the Stripe webhook can do that. If you later store reports on a
+server, the server should check the plan too.
+
+
+BEFORE YOU TAKE MONEY
+---------------------
+- Terms of service and a privacy policy (Stripe and the app stores ask).
+- Register for VAT if your sales pass the UK threshold. Stripe Tax can help.
+- App stores: Apple and Google take a cut of in-app subscriptions bought
+  inside phone apps, and Apple may require its own payment system there.
+  The simplest start is to sell plans on your website only.
