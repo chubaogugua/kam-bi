@@ -18,23 +18,27 @@
   const RANK = { free: 0, pro: 1, premium: 2 };
   // In the App Store and Google Play apps every feature is free, so there are no plans or prices there.
   const STOREAPP = window.KAM_PLATFORM === 'app-store';
+  // Plans only apply once payment links are set up; until then every feature is open to everyone.
+  const PAY = !!(C.stripeLinks && (C.stripeLinks.pro || C.stripeLinks.premium));
   let sb = null, user = null, plan = 'free';
   window.KAM_USER = null;
 
   const css = `
   .ka-ov{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;overflow:auto;
-    background:radial-gradient(120% 90% at 0% 60%,#EFD77A 0%,rgba(239,215,122,0) 55%),linear-gradient(180deg,#F1EBCF 0%,#F4F1DF 45%,#EFEDDD 100%)}
-  .ka-card{width:100%;max-width:420px;background:#fff;border-radius:22px;box-shadow:0 20px 60px -20px rgba(40,30,0,.35);padding:34px 32px 26px;color:#1B1A19;font-family:var(--font,system-ui),sans-serif}
+    background:radial-gradient(90% 70% at 0% 100%,rgba(34,225,195,.35),transparent 60%),radial-gradient(80% 70% at 100% 0%,rgba(255,92,138,.30),transparent 60%),radial-gradient(90% 80% at 20% 10%,rgba(123,97,255,.38),transparent 65%),linear-gradient(180deg,#F4F2FF 0%,#FBF7FF 100%)}
+  .ka-card{width:100%;max-width:420px;background:#fff;border-radius:22px;box-shadow:0 24px 60px -22px rgba(60,30,160,.45);padding:34px 32px 26px;color:#17142E;font-family:var(--font,system-ui),sans-serif}
   .ka-logo{display:flex;align-items:center;gap:10px;justify-content:center;font-size:24px;font-weight:600;letter-spacing:-.3px;margin-bottom:6px}
-  .ka-logo b{font-weight:300;color:#4B2FD6;letter-spacing:.6px;margin-left:5px}
+  .ka-logo b{font-weight:300;color:#8E5CF5;letter-spacing:.6px;margin-left:5px;background:linear-gradient(135deg,#7B61FF,#FF5C8A);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   .ka-sub{text-align:center;color:#605E5C;font-size:14px;margin:0 0 22px}
   .ka-sso{display:grid;gap:8px}.ka-sso button,.ka-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;border-radius:10px;border:1px solid #D2D0CE;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#1B1A19;cursor:pointer}
   .ka-sso button:hover{background:#F7F6F5}.ka-sso svg{width:18px;height:18px}
   .ka-or{display:flex;align-items:center;gap:10px;color:#8A8886;font-size:12px;margin:16px 0}.ka-or:before,.ka-or:after{content:"";flex:1;border-top:1px solid #E1DFDD}
-  .ka-f{display:grid;gap:4px;font-size:13px;font-weight:600;margin-bottom:10px}.ka-f input{height:42px;border:1px solid #C8C6C4;border-radius:8px;padding:0 12px;font:inherit;font-size:15px}
-  .ka-f input:focus{outline:2px solid #D99A00;outline-offset:1px;border-color:#D99A00}
-  .ka-btn.pri{background:#1B1A19;color:#fff;border-color:#1B1A19;margin-top:6px}.ka-btn.pri:hover{background:#3B3A39}
-  .ka-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}.ka-links button{border:0;background:none;color:#7A5200;font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
+  .ka-f{display:grid;gap:4px;font-size:13px;font-weight:600;margin-bottom:10px}.ka-f input{height:42px;border:1px solid #C8C6C4;border-radius:8px;padding:0 12px;font:inherit;font-size:15px;background:#fff!important;color:#17142E!important;-webkit-text-fill-color:#17142E;caret-color:#7B61FF}
+  .ka-ov{color-scheme:light}.ka-card{color-scheme:light}.ka-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#17142E!important}
+  .ka-back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:#6C4FE8;font:inherit;font-size:15px;font-weight:600;padding:6px 8px 6px 0;margin:-14px 0 6px -4px;cursor:pointer}.ka-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .ka-f input:focus{outline:2px solid #7B61FF;outline-offset:1px;border-color:#7B61FF}
+  .ka-btn.pri{background:linear-gradient(135deg,#7B61FF,#B24BF3 55%,#FF5C8A);color:#fff;border-color:transparent;margin-top:6px;box-shadow:0 12px 24px -14px rgba(123,97,255,.9)}.ka-btn.pri:hover{filter:brightness(1.06)}
+  .ka-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}.ka-links button{border:0;background:none;color:#6C4FE8;font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
   .ka-msg{min-height:18px;font-size:13px;margin:8px 0 0;color:#A4262C}.ka-msg.ok{color:#107C10}
   .ka-note{font-size:12px;color:#605E5C;text-align:center;margin:16px 0 0;line-height:1.5}
   .ka-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px}
@@ -56,8 +60,10 @@
     let ov = document.getElementById('kaGate');
     if (!ov) { ov = document.createElement('div'); ov.id = 'kaGate'; ov.className = 'ka-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Sign in to Kam BI'); document.body.appendChild(ov); }
     const up = mode === 'signup', web = /^https?:/.test(location.protocol);
+    const BK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+    const back = up || mode === 'reset' ? `<button type="button" class="ka-back" data-m="signin" aria-label="Back to sign in">${BK}Back</button>` : (fromApp ? `<button type="button" class="ka-back" id="kaBack" aria-label="Back to Kam BI">${BK}Back</button>` : '');
     ov.innerHTML = `<form class="ka-card" novalidate>
-      <div class="ka-logo">${MARK}<span>Kam<b>BI</b></span></div>
+      ${back}<div class="ka-logo">${MARK}<span>Kam<b>BI</b></span></div>
       <p class="ka-sub">${up ? 'Create your free account' : 'Sign in to see your reports'}</p>
       ${SSO.length?`<div class="ka-sso">${SSO.map(p=>`<button type="button" data-p="${p}">${ICONS[p]}Continue with ${{google:'Google',azure:'Microsoft',apple:'Apple'}[p]}</button>`).join('')}</div>
       <div class="ka-or">or use your email</div>`:''}
@@ -66,7 +72,7 @@
       <button class="ka-btn pri" type="submit">${up ? 'Create account' : 'Sign in'}</button>
       <p class="ka-msg" id="kaM" role="status" aria-live="polite"></p>
       <div class="ka-links"><button type="button" data-m="${up ? 'signin' : 'signup'}">${up ? 'I already have an account' : 'Create an account'}</button>${up ? '' : '<button type="button" data-m="reset">Forgot password?</button>'}</div>
-      ${STOREAPP ? '<button type="button" class="ka-btn" id="kaSkip" style="margin-top:14px">Use Kam BI without an account</button>' : ''}
+      <button type="button" class="ka-btn" id="kaSkip" style="margin-top:14px">Use Kam BI without an account</button>
       ${web || !SSO.length ? '' : '<p class="ka-note">In the Mac and phone apps, Google, Microsoft and Apple sign-in open in your web browser.</p>'}
     </form>`;
     const msg = (t, ok) => { const m = ov.querySelector('#kaM'); m.textContent = t; m.className = 'ka-msg' + (ok ? ' ok' : ''); };
@@ -93,9 +99,12 @@
       }
       gateScreen(b.dataset.m);
     };
+    const kbs = ov.querySelector('.ka-back[data-m]'); if (kbs) kbs.onclick = () => gateScreen('signin');
+    const kb = ov.querySelector('#kaBack'); if (kb) kb.onclick = () => { fromApp = false; try { localStorage.setItem('kambi-guest', '1'); } catch (e) { } closeGate(); };
     const sk = ov.querySelector('#kaSkip'); if (sk) sk.onclick = () => { try { localStorage.setItem('kambi-guest', '1'); } catch (e) { } closeGate(); };
     setTimeout(() => { const f = ov.querySelector('#kaE'); f && f.focus(); }, 50);
   }
+  let fromApp = false;
   function isGuest() { try { return localStorage.getItem('kambi-guest') === '1'; } catch (e) { return false; } }
   function closeGate() { const ov = document.getElementById('kaGate'); if (ov) ov.remove(); }
 
@@ -115,7 +124,7 @@
     show(`<h3>Plans</h3>${reason ? `<p class="fhelp">${H(reason)}</p>` : ''}<div class="ka-plans">${cards}</div><p class="fhelp" style="margin-top:12px">Payments are handled by Stripe. Your card details are typed on Stripe's secure page, never in Kam BI. Prices include VAT where it applies. You can cancel at any time from <b>Manage billing</b>.</p><div class="act">${plan !== 'free' && C.stripePortal ? '<button class="btn" id="kaPortal">Manage billing</button>' : ''}<button class="btn" data-c>Close</button></div>`, true);
     const d = document.getElementById('dlg');
     d.onclick = e => {
-      const b = e.target.closest('[data-buy]'); if (b) { const u = payLink(b.dataset.buy); if (!u) { toast('Payments are not set up yet. Add your Stripe links to config.js.'); return; } window.open(u, '_blank', 'noopener'); toast('Finish paying on Stripe, then come back. Your plan updates by itself.'); waitForPlan(); }
+      const b = e.target.closest('[data-buy]'); if (b) { const u = payLink(b.dataset.buy); if (!u) { toast('Paid plans are not available yet. Every feature is free for now.'); return; } window.open(u, '_blank', 'noopener'); toast('Finish paying on Stripe, then come back. Your plan updates by itself.'); waitForPlan(); }
       if (e.target.id === 'kaPortal') window.open(C.stripePortal, '_blank', 'noopener');
     };
   }
@@ -138,11 +147,11 @@
 
   window.KAMACCT = {
     allow(f) {
-      if (!ready || STOREAPP) return true; const need = NEED[f]; if (!need || RANK[plan] >= RANK[need]) return true;
+      if (!ready || STOREAPP || !PAY) return true; const need = NEED[f]; if (!need || RANK[plan] >= RANK[need]) return true;
       plans((f === 'pdf' ? 'Exporting to PDF' : f === 'share' ? 'Sharing reports' : 'Roles and View as') + ' needs the ' + PLANS[need].n + ' plan.'); return false;
     },
     async allowSave() {
-      if (!ready || STOREAPP || RANK[plan] >= 1) return true;
+      if (!ready || STOREAPP || !PAY || RANK[plan] >= 1) return true;
       let n = 0; try { n = (JSON.parse(localStorage.getItem('kambily-reports') || '[]')).length; } catch (e) { }
       const title = (document.getElementById('ttl') || {}).value; let exists = false;
       try { exists = (JSON.parse(localStorage.getItem('kambily-reports') || '[]')).some(x => x.name === title); } catch (e) { }
@@ -150,13 +159,13 @@
       return true;
     },
     fileItems() {
-      if (!ready) return [{ l: 'Sign-in and payments are not set up yet', f: () => toast('Fill in config.js. See “Set up sign-in and payments.txt”.') }, '-'];
+      if (!ready) return [];
       return user ? [{ l: 'Account: ' + (window.KAM_USER ? KAM_USER.email : ''), f: () => KAMACCT.menu(document.querySelector('[data-rt=file]')) }, ...(STOREAPP ? [] : [{ l: 'Plans and billing', f: () => plans() }]), '-'] : [];
     },
     menu(anchor) {
-      if (!ready) { toast('Sign-in is not set up yet. See “Set up sign-in and payments.txt”.'); return; }
-      if (!user) { menu(anchor, [{ l: 'Sign in or create an account', f: () => { try { localStorage.removeItem('kambi-guest'); } catch (e) { } gateScreen('signin'); } }]); return; }
+      if (!ready) { toast('Accounts are not available in this preview. To sign in or create an account, use the Kam BI app or kam-bi.netlify.app.'); return; }
       const who = window.KAM_USER ? KAM_USER.email : 'Signed out';
+      if (!user) { menu(anchor, [{ l: 'Sign in or create an account', f: () => { fromApp = true; try { localStorage.removeItem('kambi-guest'); } catch (e) { } gateScreen('signin'); } }]); return; }
       menu(anchor, STOREAPP ? [{ l: who, f: () => { } }, '-', { l: 'Sign out', f: async () => { await sb.auth.signOut(); } }, { l: 'Delete my account…', d: 1, f: () => deleteAccount() }]
         : [{ l: who + ' · ' + PLANS[plan].n, f: () => plans() }, { l: 'Plans and billing', f: () => plans() }, ...(plan !== 'free' && C.stripePortal ? [{ l: 'Manage billing', f: () => window.open(C.stripePortal, '_blank', 'noopener') }] : []), '-', { l: 'Sign out', f: async () => { await sb.auth.signOut(); } }, { l: 'Delete my account…', d: 1, f: () => deleteAccount() }]);
     },
@@ -167,7 +176,7 @@
   sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   sb.auth.onAuthStateChange(async (ev, session) => {
     user = session ? session.user : null;
-    if (user) { closeGate(); await loadPlan(); } else { window.KAM_USER = null; plan = 'free'; if (!(STOREAPP && isGuest())) gateScreen('signin'); }
+    if (user) { closeGate(); await loadPlan(); } else { window.KAM_USER = null; plan = 'free'; if (!isGuest()) gateScreen('signin'); }
   });
-  sb.auth.getSession().then(({ data }) => { if (!data.session && !(STOREAPP && isGuest())) gateScreen('signin'); });
+  sb.auth.getSession().then(({ data }) => { if (!data.session && !isGuest()) gateScreen('signin'); });
 })();
