@@ -2,7 +2,7 @@
 
 Kam BI turns a spreadsheet into an interactive report. It runs on iPhone, on Mac and Windows, and in any web browser. Open a CSV or Excel file, or paste a Google Sheets link, and Kam BI builds a first dashboard for you. Then drag fields onto charts, maps and tables, filter with slicers, and share or export the result as a PDF. It works without an account; signing in is optional.
 
-- **iPhone:** [Kam BI: Reports & Dashboards on the App Store](https://apps.apple.com/app/kam-bi-reports-dashboards/id6850376670) (version 1.0 is live; 1.1 is with Apple for review)
+- **iPhone:** [Kam BI: Reports & Dashboards on the App Store](https://apps.apple.com/app/kam-bi-reports-dashboards/id6850376670) (version 1.1)
 - **Web app (any device):** https://kam-bi.netlify.app
 - **Mac and Windows:** desktop apps built from the same code
 - **Privacy:** https://kam-bi.netlify.app/privacy.html
